@@ -1,0 +1,3 @@
+*.bak
+stations.json
+node_modules/

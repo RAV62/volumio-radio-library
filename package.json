@@ -1,0 +1,15 @@
+{
+  "name": "radio-library",
+  "version": "0.1.0",
+  "description": "Библиотека радиостанций с категориями: новости, рок, классика",
+  "main": "index.js",
+  "volumio_info": {
+    "prettyName": "Мои радио",
+    "plugin_type": "music_service",
+    "architectures": ["armhf"],
+    "os": ["bookworm"]
+  },
+  "dependencies": {
+    "kew": "^0.7.0"
+  }
+}
