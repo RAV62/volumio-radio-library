@@ -84,6 +84,18 @@ RadioLibrary.prototype.stationWord = function (n) {
 	return 'станций';
 };
 
+// Сравнение строк по алфавиту (русский, без учёта регистра)
+RadioLibrary.prototype.cmpRu = function (a, b) {
+	const x = String(a || '').toLowerCase();
+	const y = String(b || '').toLowerCase();
+	if (x === y) return 0;
+	try {
+		const r = x.localeCompare(y, 'ru');
+		if (r !== 0) return r;
+	} catch (e) {}
+	return x < y ? -1 : 1;
+};
+
 // ---------- Логотипы ----------
 
 // Имя файла логотипа без расширения: хэш от uri станции
@@ -660,7 +672,10 @@ RadioLibrary.prototype.listRoot = function () {
 				const c = self.categoryOf(s.uri, data) || 'unsorted';
 				counts[c] = (counts[c] || 0) + 1;
 			});
-			const items = data.categories.map(function (cat) {
+			const cats = data.categories.slice().sort(function (a, b) {
+				return self.cmpRu(a.label, b.label);
+			});
+			const items = cats.map(function (cat) {
 				const n = counts[cat.id] || 0;
 				return {
 					type: 'folder',
@@ -690,12 +705,12 @@ RadioLibrary.prototype.listRoot = function () {
 			return {
 				navigation: {
 					prev: { uri: 'music-library' },
-					lists: [{ title: 'Мои радио', availableListViews: ['list'], items: items }]
+					lists: [{ title: 'Мои радио', availableListViews: ['list', 'grid'], items: items }]
 				}
 			};
 		} catch (e) {
 			self.logger.error('[radio-library] listRoot: ' + e.stack);
-			return { navigation: { prev: { uri: 'music-library' }, lists: [{ title: 'Мои радио', availableListViews: ['list'], items: [] }] } };
+			return { navigation: { prev: { uri: 'music-library' }, lists: [{ title: 'Мои радио', availableListViews: ['list', 'grid'], items: [] }] } };
 		}
 	});
 };
@@ -716,18 +731,25 @@ RadioLibrary.prototype.listCategory = function (curUri) {
 				});
 			}
 
+			list = list.slice().sort(function (a, b) {
+				return self.cmpRu(a.name, b.name);
+			});
+
 			const items = list.map(function (s) {
 				const art = self.logoByEnc(self.encodeId(s.uri)) || self.volumioLogoUrl(s.uri);
-				return {
+				const item = {
 					service: 'webradio',
 					type: 'mywebradio',
 					artist: '',
 					album: '',
 					title: s.name,
 					uri: s.uri,
-					icon: 'fa fa-microphone',
 					albumart: art || undefined
 				};
+				// Иконку отдаём только станциям без логотипа: в сетке Volumio
+				// рисует иконку поверх albumart, что портит вид
+				if (!art) item.icon = 'fa fa-microphone';
+				return item;
 			});
 
 
@@ -735,12 +757,12 @@ RadioLibrary.prototype.listCategory = function (curUri) {
 			return {
 				navigation: {
 					prev: { uri: ROOT },
-					lists: [{ title: title, availableListViews: ['list'], items: items }]
+					lists: [{ title: title, availableListViews: ['list', 'grid'], items: items }]
 				}
 			};
 		} catch (e) {
 			self.logger.error('[radio-library] listCategory: ' + e.stack);
-			return { navigation: { prev: { uri: ROOT }, lists: [{ title: 'Категория', availableListViews: ['list'], items: [] }] } };
+			return { navigation: { prev: { uri: ROOT }, lists: [{ title: 'Категория', availableListViews: ['list', 'grid'], items: [] }] } };
 		}
 	});
 };
